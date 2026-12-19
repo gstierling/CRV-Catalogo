@@ -108,6 +108,12 @@
   .regcard .per{font-weight:800;font-size:1.08rem;margin-top:6px}
   .regcard .det{color:var(--muted);font-weight:700;font-size:.9rem;margin-top:2px}
 
+  .agot{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:8px;margin-bottom:8px}
+  .agot img{width:56px;height:72px;object-fit:cover;border-radius:10px;background:#fff;flex-shrink:0}
+  .agot .t{font-weight:800;font-size:.9rem;line-height:1.25}
+  .agot .u{font-weight:800;font-size:.88rem;color:var(--red);margin-top:4px}
+
   /* Formulario */
   .form{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:20px}
   .form-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
@@ -192,6 +198,8 @@
   <div id="barras"></div>
   <h3>Registros</h3>
   <div id="tablaReg"></div>
+  <h3>Artículos agotados</h3>
+  <div id="agotados"></div>
 </div>
 
 <!-- Registros -->
@@ -253,7 +261,7 @@ function fotoHTML(a){
 function bg(a){ return a.foto ? "#fff" : COLORES[(a.id-1)%COLORES.length]; }
 
 function render(){
-  document.getElementById("grid").innerHTML = estado.articulos.map(a=>`
+  document.getElementById("grid").innerHTML = estado.articulos.filter(a=>a.stock>0).map(a=>`
     <div class="card ${a.stock===0?'agotado':''}" onclick="abrir(${a.id})">
       <div class="foto" style="background:${bg(a)}">${fotoHTML(a)}</div>
       <div class="info">
@@ -463,6 +471,15 @@ function pintarPanel(){
         <div class="det">${r.fecha}</div>
       </div>`).join("")
     : `<div class="vacio">Aún no hay registros</div>`;
+  const agot = estado.articulos.filter(a=>a.stock<=0);
+  document.getElementById("agotados").innerHTML = agot.length
+    ? agot.map(a=>{
+        const ini = ARTICULOS_BASE[a.id-1][1];
+        return `<div class="agot"><img src="${a.foto}" alt="">
+          <div><div class="t">${a.nombre}</div>
+          <div class="u">Agotado · tenía ${fmt(ini)} ${ini===1?"unidad":"unidades"}</div></div></div>`;
+      }).join("")
+    : `<div class="vacio">Aún no hay artículos agotados</div>`;
 }
 function cerrarPanel(){ document.getElementById("panel").classList.remove("show"); }
 
