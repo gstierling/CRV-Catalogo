@@ -27,8 +27,24 @@ function hojas_() {
   return { st, rg };
 }
 
-/** Ejecutar una vez desde el editor para crear las hojas */
-function configurar() { hojas_(); }
+const PANEL_ID = "161Qa2RyqmHrlpdvmgpKxKWZBoAhh6Eh6rkkfXLJFStg";
+const URL_APP = "https://gstierling.github.io/CRV-Catalogo/";
+
+/** Ejecutar una vez desde el editor: crea las hojas y agrega el enlace al Panel */
+function configurar() {
+  hojas_();
+  agregarAlPanel_();
+}
+
+/** Agrega el enlace de la app al final del Panel (columna D), sin duplicarlo */
+function agregarAlPanel_() {
+  const sh = SpreadsheetApp.openById(PANEL_ID).getSheets()[0];
+  const vs = sh.getDataRange().getValues();
+  if (vs.some(r => String(r[3]).trim() === URL_APP)) return;
+  const ids = vs.slice(1).map(r => Number(r[0])).filter(n => !isNaN(n) && n > 0);
+  const id = ids.length ? Math.max.apply(null, ids) + 1 : vs.length;
+  sh.appendRow([id, "", "Catálogo de Navidad CicloRecreoVía", URL_APP]);
+}
 
 function estado_(st, rg) {
   const stocks = {};
