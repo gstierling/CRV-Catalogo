@@ -1,0 +1,76 @@
+/**
+ * Catálogo de Navidad CicloRecreoVía — backend
+ * Hojas: "Stock" (ID, Artículo, Inicial, Restantes) y "Registros".
+ * Planilla: https://docs.google.com/spreadsheets/d/1SjbJDVQroempihbDDyfKf_iuA00mGvqt3NH6aJDZ9pM/edit
+ */
+const SHEET_ID = "1SjbJDVQroempihbDDyfKf_iuA00mGvqt3NH6aJDZ9pM";
+
+const ARTICULOS = [ [ 1, "GUANTE BEST DEDOS CORTOS TALLA S FUCSIA/NEGRO", 3 ], [ 2, "GUANTE BEST DEDOS CORTOS TALLA S BLACK MEN", 3 ], [ 3, "GUANTE BEST DEDOS CORTOS TALLA S GREN MEN", 3 ], [ 4, "GUANTE BEST DEDOS CORTOS TALLA M FUCSIA/NEGRO", 3 ], [ 5, "GUANTE BEST DEDOS CORTOS TALLA M RED MOD 1", 3 ], [ 6, "GUANTE BEST DEDOS CORTOS TALLA M RED MOD 2", 3 ], [ 7, "GUANTE BEST DEDOS CORTOS TALLA M GREY MEN", 3 ], [ 8, "GUANTE BEST DEDOS CORTOS TALLA M BLACK MEN MOD1", 3 ], [ 9, "GUANTE BEST DEDOS CORTOS TALLA M BLACK MEN MOD 2", 3 ], [ 10, "GUANTE BEST DEDOS CORTOS TALLA M GREN MEN", 3 ], [ 11, "GUANTE BEST DEDOS CORTOS TALLA L BLACK MEN", 3 ], [ 12, "GUANTE BEST DEDOS CORTOS TALLA 10 PURPLE KIDS", 3 ], [ 13, "GUANTE BEST DEDOS CORTOS TALLA 10 BLUE KIDS", 3 ], [ 14, "GUANTE BEST DEDOS CORTOS TALLA 10 PINK KIDS", 3 ], [ 15, "GUANTE BEST DEDOS CORTOS TALLA 10 AZULINO KIDS", 3 ], [ 16, "GUANTE BEST DEDOS CORTOS TALLA 8 BLUE KIDS", 3 ], [ 17, "GUANTE BEST DEDOS CORTOS TALLA 8 PURPLE KIDS", 3 ], [ 18, "GUANTE BEST DEDOS CORTOS TALLA 8 GREN KIDS", 3 ], [ 19, "GUANTE BEST DEDOS CORTOS TALLA 8 RED KIDS", 3 ], [ 20, "GUANTE BEST DEDOS CORTOS TALLA 8 PINK KIDS", 3 ], [ 21, "HERRAMIENTA PLEGABLE SUPER B 7 EN 1 PORTATIL", 3 ], [ 22, "HERRAMIENTA PRO TOOL Y WRENCH HEX 2/2", 2 ], [ 23, "HERRAMIENTA MULTIPLE 24 EN 1 SUPER B", 1 ], [ 24, "HERRRAMIENTA PLEGABLE SUPER B 7 EN 1 GRIS", 2 ], [ 25, "HERRAMIENTA PLEGABLE SUPER B 7 EN 1 NARANJO", 2 ], [ 26, "HERRAMIENTA PLEGABLE SUPER B 7 EN 1 NEGRA", 2 ], [ 27, "PROTECTOR GRIP MANILLA RUTA SHIMANO OTIO PREMIUM", 3 ], [ 28, "LUBRICANTE SECO CHEPARK 150ML", 1 ], [ 29, "CANDADO ULOCK HANDYWAY MOD UL802", 2 ], [ 30, "BOMBIN BETO SP003AG PARA SUSPENSIÓN ALUMINIO MANÓMETRO", 2 ], [ 31, "LUZ TRASERA SELLE ROYA BLINKING LIGHT", 3 ], [ 32, "LLAVERO ALLEN SUPER B PORTATIL 10 EN 1", 3 ], [ 33, "LUZ LED TRASERA FLASHER AUTOMATICA IMAN", 2 ], [ 34, "BOMBIN BETO MANÓMETRO", 4 ], [ 35, "HERRAMIENTA PLEGABLE SUPER B 6 EN 1", 7 ] ];
+
+function hojas_() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let st = ss.getSheetByName("Stock");
+  if (!st) {
+    st = ss.insertSheet("Stock");
+    st.appendRow(["ID", "Artículo", "Inicial", "Restantes"]);
+    ARTICULOS.forEach(a => st.appendRow([a[0], a[1], a[2], a[2]]));
+    st.setFrozenRows(1);
+    st.getRange("A1:D1").setFontWeight("bold");
+  }
+  let rg = ss.getSheetByName("Registros");
+  if (!rg) {
+    rg = ss.insertSheet("Registros");
+    rg.appendRow(["Fecha", "ID artículo", "Artículo", "Nombre", "Apellido", "Cargo"]);
+    rg.setFrozenRows(1);
+    rg.getRange("A1:F1").setFontWeight("bold");
+  }
+  return { st, rg };
+}
+
+/** Ejecutar una vez desde el editor para crear las hojas */
+function configurar() { hojas_(); }
+
+function estado_(st, rg) {
+  const stocks = {};
+  const vs = st.getDataRange().getValues().slice(1);
+  vs.forEach(r => { if (r[0] !== "") stocks[r[0]] = Number(r[3]); });
+  const tz = Session.getScriptTimeZone();
+  const registros = rg.getDataRange().getValues().slice(1).filter(r => r[0] !== "").map(r => ({
+    fecha: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, "dd-MM-yyyy HH:mm:ss") : String(r[0]),
+    articuloId: r[1], articulo: r[2], nombre: r[3], apellido: r[4], cargo: r[5]
+  })).reverse();
+  return { stocks, registros };
+}
+
+function json_(o, cb) {
+  const t = JSON.stringify(o);
+  if (cb) return ContentService.createTextOutput(cb + "(" + t + ")").setMimeType(ContentService.MimeType.JAVASCRIPT);
+  return ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const { st, rg } = hojas_();
+  return json_(Object.assign({ ok: true }, estado_(st, rg)), e && e.parameter && e.parameter.callback);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const { st, rg } = hojas_();
+    const vs = st.getDataRange().getValues();
+    const fila = vs.findIndex((r, i) => i > 0 && Number(r[0]) === Number(d.articuloId));
+    if (fila < 0) return json_({ ok: false, motivo: "Artículo no encontrado" });
+    const restantes = Number(vs[fila][3]);
+    if (restantes <= 0) return json_(Object.assign({ ok: false, motivo: "agotado" }, estado_(st, rg)));
+    st.getRange(fila + 1, 4).setValue(restantes - 1);
+    rg.appendRow([new Date(), d.articuloId, vs[fila][1], d.nombre, d.apellido, d.cargo]);
+    SpreadsheetApp.flush();
+    return json_(Object.assign({ ok: true }, estado_(st, rg)));
+  } catch (err) {
+    return json_({ ok: false, motivo: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
