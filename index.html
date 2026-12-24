@@ -89,6 +89,10 @@
   .panel-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
   .panel-top h2{font-weight:900;font-size:1.5rem}
   .panel-x{position:static;flex-shrink:0}
+  .btn-bbdd{display:block;text-align:center;text-decoration:none;background:var(--orange);color:#fff;
+    font-weight:900;font-size:1.3rem;letter-spacing:.08em;padding:16px;border-radius:16px;margin-bottom:14px;
+    box-shadow:0 4px 14px rgba(234,106,12,.25)}
+  .btn-bbdd:active{transform:scale(.98)}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
   .kpi b{display:block;font-size:2rem;font-weight:900;line-height:1.1}
@@ -197,6 +201,7 @@
     <h2>Resumen de obsequios</h2>
     <button class="zoom-x panel-x" onclick="cerrarPanel()" aria-label="Cerrar">✕</button>
   </div>
+  <a class="btn-bbdd" href="https://docs.google.com/spreadsheets/d/1SjbJDVQroempihbDDyfKf_iuA00mGvqt3NH6aJDZ9pM/edit" target="_blank" rel="noopener">BBDD</a>
   <div class="kpis" id="kpis"></div>
   <div class="leyenda"><span><i class="c-ent"></i>Solicitados</span><span><i class="c-res"></i>Restantes</span></div>
   <div id="barras"></div>
