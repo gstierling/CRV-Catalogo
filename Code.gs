@@ -23,10 +23,11 @@ function hojas_() {
   let rg = ss.getSheetByName("Registros");
   if (!rg) {
     rg = ss.insertSheet("Registros");
-    rg.appendRow(["Fecha", "ID artículo", "Artículo", "Nombre", "Apellido", "Cargo"]);
+    rg.appendRow(["Fecha", "ID artículo", "Artículo", "Nombre", "Apellido", "Cargo", "Circuito y/o ciudad"]);
     rg.setFrozenRows(1);
-    rg.getRange("A1:F1").setFontWeight("bold");
+    rg.getRange("A1:G1").setFontWeight("bold");
   }
+  if (rg.getRange("G1").getValue() === "") rg.getRange("G1").setValue("Circuito y/o ciudad").setFontWeight("bold");
   return { st, rg };
 }
 
@@ -56,7 +57,7 @@ function estado_(st, rg) {
   const tz = Session.getScriptTimeZone();
   const registros = rg.getDataRange().getValues().slice(1).filter(r => r[0] !== "").map(r => ({
     fecha: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, "dd-MM-yyyy HH:mm:ss") : String(r[0]),
-    articuloId: r[1], articulo: r[2], nombre: r[3], apellido: r[4], cargo: r[5]
+    articuloId: r[1], articulo: r[2], nombre: r[3], apellido: r[4], cargo: r[5], circuito: r[6]
   })).reverse();
   return { stocks, registros };
 }
@@ -84,7 +85,7 @@ function doPost(e) {
     const restantes = Number(vs[fila][3]);
     if (restantes <= 0) return json_(Object.assign({ ok: false, motivo: "agotado" }, estado_(st, rg)));
     st.getRange(fila + 1, 4).setValue(restantes - 1);
-    rg.appendRow([new Date(), d.articuloId, vs[fila][1], d.nombre, d.apellido, d.cargo]);
+    rg.appendRow([new Date(), d.articuloId, vs[fila][1], d.nombre, d.apellido, d.cargo, d.circuito || ""]);
     SpreadsheetApp.flush();
     return json_(Object.assign({ ok: true }, estado_(st, rg)));
   } catch (err) {

@@ -187,6 +187,8 @@
     <input id="fApellido" autocomplete="off" autocapitalize="words">
     <label for="fCargo">Cargo</label>
     <input id="fCargo" autocomplete="off" autocapitalize="sentences">
+    <label for="fCircuito">Circuito y/o ciudad</label>
+    <input id="fCircuito" autocomplete="off" autocapitalize="sentences">
     <div class="msg" id="msg"></div>
   </div>
   <div class="acciones">
@@ -299,7 +301,7 @@ function abrirForm(){
   document.getElementById("formHead").innerHTML = `
     <div class="mini" style="background:${bg(actual)}">${fotoHTML(actual)}</div>
     <div><b>${actual.nombre}</b></div>`;
-  ["fNombre","fApellido","fCargo"].forEach(id=>{const el=document.getElementById(id); el.value=""; el.classList.remove("err");});
+  ["fNombre","fApellido","fCargo","fCircuito"].forEach(id=>{const el=document.getElementById(id); el.value=""; el.classList.remove("err");});
   document.getElementById("msg").textContent = "";
   mostrar("ovForm");
 }
@@ -346,15 +348,16 @@ function volverAFoto(){ mostrar("ovFoto"); }
 let enviando = false;
 function registrar(){
   if(enviando) return;
-  const campos = ["fNombre","fApellido","fCargo"].map(id=>document.getElementById(id));
+  const campos = ["fNombre","fApellido","fCargo","fCircuito"].map(id=>document.getElementById(id));
   const msg = document.getElementById("msg");
   let ok = true;
   campos.forEach(c=>{ const v=c.value.trim(); c.classList.toggle("err", !v); if(!v) ok=false; });
-  if(!ok){ msg.textContent = "Completa los tres campos"; return; }
+  if(!ok){ msg.textContent = "Completa los cuatro campos"; return; }
   if(actual.stock<=0){ msg.textContent = "Artículo agotado"; return; }
   const datos = {
     articuloId: actual.id, articulo: actual.nombre,
-    nombre: campos[0].value.trim(), apellido: campos[1].value.trim(), cargo: campos[2].value.trim()
+    nombre: campos[0].value.trim(), apellido: campos[1].value.trim(), cargo: campos[2].value.trim(),
+    circuito: campos[3].value.trim()
   };
 
   if(!SCRIPT_URL){ // sin planilla: registro solo en este aparato
