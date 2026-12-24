@@ -9,17 +9,6 @@ const ARTICULOS = [[1, "GUANTE BEST DEDOS CORTOS TALLA S FUCSIA/NEGRO", 3], [2, 
 
 function hojas_() {
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  let st = ss.getSheetByName("Stock");
-  if (!st) {
-    st = ss.insertSheet("Stock");
-    st.appendRow(["ID", "Artículo", "Inicial", "Restantes"]);
-    ARTICULOS.forEach(a => st.appendRow([a[0], a[1], a[2], a[2]]));
-    st.setFrozenRows(1);
-    st.getRange("A1:D1").setFontWeight("bold");
-  }
-  // Agrega a "Stock" los artículos nuevos que aún no estén (no toca los existentes)
-  const idsHoja = st.getRange(1, 1, st.getLastRow(), 1).getValues().map(r => Number(r[0]));
-  ARTICULOS.filter(a => !idsHoja.includes(a[0])).forEach(a => st.appendRow([a[0], a[1], a[2], a[2]]));
   let rg = ss.getSheetByName("Registros");
   if (!rg) {
     rg = ss.insertSheet("Registros");
@@ -28,7 +17,26 @@ function hojas_() {
     rg.getRange("A1:G1").setFontWeight("bold");
   }
   if (rg.getRange("G1").getValue() === "") rg.getRange("G1").setValue("Circuito y/o ciudad").setFontWeight("bold");
+  let st = ss.getSheetByName("Stock");
+  if (!st) {
+    st = ss.insertSheet("Stock");
+    st.appendRow(["ID", "Artículo", "Inicial", "Restantes"]);
+    st.setFrozenRows(1);
+    st.getRange("A1:D1").setFontWeight("bold");
+  }
+  // Agrega a "Stock" los artículos nuevos que aún no estén (no toca los existentes)
+  const idsHoja = st.getRange(1, 1, st.getLastRow(), 1).getValues().map(r => Number(r[0]));
+  ARTICULOS.filter(a => !idsHoja.includes(a[0])).forEach(a => st.appendRow([a[0], a[1], a[2], ""]));
   return { st, rg };
+}
+
+/** "Restantes" = Inicial − registros de ese artículo (fórmula: si se borra un registro, el stock vuelve solo) */
+function formulasStock_(st) {
+  const n = st.getLastRow();
+  if (n < 2) return;
+  const f = [];
+  for (let r = 2; r <= n; r++) f.push(["=IF(A" + r + "=\"\",\"\",C" + r + "-COUNTIF(Registros!B:B,A" + r + "))"]);
+  st.getRange(2, 4, n - 1, 1).setFormulas(f);
 }
 
 const PANEL_ID = "161Qa2RyqmHrlpdvmgpKxKWZBoAhh6Eh6rkkfXLJFStg";
@@ -36,7 +44,8 @@ const URL_APP = "https://gstierling.github.io/CRV-Catalogo/";
 
 /** Ejecutar una vez desde el editor: crea las hojas y agrega el enlace al Panel */
 function configurar() {
-  hojas_();
+  const { st } = hojas_();
+  formulasStock_(st);
   agregarAlPanel_();
 }
 
@@ -51,15 +60,22 @@ function agregarAlPanel_() {
 }
 
 function estado_(st, rg) {
-  const stocks = {};
-  const vs = st.getDataRange().getValues().slice(1);
-  vs.forEach(r => { if (r[0] !== "") stocks[r[0]] = Number(r[3]); });
+  const filasReg = rg.getDataRange().getValues().slice(1).filter(r => r[0] !== "" || r[1] !== "");
+  const usados = {};
+  filasReg.forEach(r => { const id = Number(r[1]); usados[id] = (usados[id] || 0) + 1; });
+  const stocks = {}, iniciales = {};
+  st.getDataRange().getValues().slice(1).forEach(r => {
+    if (r[0] === "") return;
+    const id = Number(r[0]), ini = Number(r[2]) || 0;
+    iniciales[id] = ini;
+    stocks[id] = Math.max(0, ini - (usados[id] || 0));
+  });
   const tz = Session.getScriptTimeZone();
-  const registros = rg.getDataRange().getValues().slice(1).filter(r => r[0] !== "").map(r => ({
+  const registros = filasReg.map(r => ({
     fecha: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, "dd-MM-yyyy HH:mm:ss") : String(r[0]),
     articuloId: r[1], articulo: r[2], nombre: r[3], apellido: r[4], cargo: r[5], circuito: r[6]
   })).reverse();
-  return { stocks, registros };
+  return { stocks, iniciales, registros };
 }
 
 function json_(o, cb) {
@@ -79,13 +95,13 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     const { st, rg } = hojas_();
-    const vs = st.getDataRange().getValues();
-    const fila = vs.findIndex((r, i) => i > 0 && Number(r[0]) === Number(d.articuloId));
-    if (fila < 0) return json_({ ok: false, motivo: "Artículo no encontrado" });
-    const restantes = Number(vs[fila][3]);
-    if (restantes <= 0) return json_(Object.assign({ ok: false, motivo: "agotado" }, estado_(st, rg)));
-    st.getRange(fila + 1, 4).setValue(restantes - 1);
-    rg.appendRow([new Date(), d.articuloId, vs[fila][1], d.nombre, d.apellido, d.cargo, d.circuito || ""]);
+    const est = estado_(st, rg);
+    const id = Number(d.articuloId);
+    if (!(id in est.stocks)) return json_({ ok: false, motivo: "Artículo no encontrado" });
+    if (est.stocks[id] <= 0) return json_(Object.assign({ ok: false, motivo: "agotado" }, est));
+    const fila = st.getDataRange().getValues().find((r, i) => i > 0 && Number(r[0]) === id);
+    rg.appendRow([new Date(), id, fila[1], d.nombre, d.apellido, d.cargo, d.circuito || ""]);
+    formulasStock_(st);
     SpreadsheetApp.flush();
     return json_(Object.assign({ ok: true }, estado_(st, rg)));
   } catch (err) {

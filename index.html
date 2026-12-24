@@ -389,7 +389,10 @@ function registrar(){
 }
 
 /* ===== Sincronización con la planilla ===== */
+let INICIALES = {};
+const inicial = a => (typeof INICIALES[a.id] === "number") ? INICIALES[a.id] : ARTICULOS_BASE[a.id-1][1];
 function aplicarEstado(d){
+  if(d.iniciales) INICIALES = d.iniciales;
   estado.articulos.forEach(a=>{ if(typeof d.stocks[a.id] === "number") a.stock = d.stocks[a.id]; });
   estado.registros = d.registros || [];
   guardar(); render();
@@ -457,8 +460,8 @@ function abrirPanel(){
 }
 function pintarPanel(){
   const base = estado.articulos.map(a=>{
-    const ini = ARTICULOS_BASE[a.id-1][1];
-    return {nombre:a.nombre, ini, ent: ini - a.stock, res: a.stock};
+    const ini = inicial(a);
+    return {nombre:a.nombre, ini, ent: Math.max(0, ini - a.stock), res: a.stock};
   }).sort((x,y)=> y.ent - x.ent || x.nombre.localeCompare(y.nombre));
   const tIni = base.reduce((s,a)=>s+a.ini,0), tEnt = base.reduce((s,a)=>s+a.ent,0);
   document.getElementById("kpis").innerHTML = `
@@ -490,7 +493,7 @@ function pintarPanel(){
   const agot = estado.articulos.filter(a=>a.stock<=0);
   document.getElementById("agotados").innerHTML = agot.length
     ? agot.map(a=>{
-        const ini = ARTICULOS_BASE[a.id-1][1];
+        const ini = inicial(a);
         return `<div class="agot"><img src="${a.foto}" alt="">
           <div><div class="t">${a.nombre}</div>
           <div class="u">Agotado · tenía ${fmt(ini)} ${ini===1?"unidad":"unidades"}</div></div></div>`;
