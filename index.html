@@ -249,7 +249,7 @@ function cargar(){
   // Orden fijo (mezclado al azar una sola vez)
   const ORDEN = [35, 38, 14, 17, 9, 26, 2, 1, 5, 34, 15, 25, 18, 3, 39, 23, 29, 19, 11, 33, 20, 32, 16, 36, 40, 21, 31, 13, 4, 30, 12, 22, 28, 37, 8, 24, 27, 41, 6, 10, 7];
   // Artículos retirados del catálogo (se mantiene su ID para no descuadrar la planilla)
-  const EXCLUIDOS = [30]; // BOMBIN BETO SP003AG
+  const EXCLUIDOS = [30, 36]; // BOMBIN BETO SP003AG, Mini mochila Quechua
   const ordenados = ORDEN.filter(id => !EXCLUIDOS.includes(id)).map(id => base.find(a => a.id === id));
   return {articulos: ordenados, registros};
 }
